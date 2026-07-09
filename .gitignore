@@ -17,9 +17,10 @@ results/
 .env.*
 *.local
 
-# Tooling / editor
+# Tooling / editor incase used
 .playwright-mcp/
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+gemini
