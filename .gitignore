@@ -10,6 +10,12 @@ venv/
 data/
 results/
 *.joblib
+*.log
+
+# Secrets / local config (never commit)
+.env
+.env.*
+*.local
 
 # Tooling / editor
 .playwright-mcp/
