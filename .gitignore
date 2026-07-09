@@ -16,11 +16,3 @@ results/
 .env
 .env.*
 *.local
-
-# Tooling / editor incase used
-.playwright-mcp/
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-gemini
