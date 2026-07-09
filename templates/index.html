@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soko Insights - Customer Segmentation for Kenyan FMCG</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🛒</span>
+      <div>
+        <h1>Soko Insights</h1>
+        <p class="tagline">Customer segmentation for a Kenyan FMCG distributor</p>
+      </div>
+    </div>
+    <div class="nav-group">
+      <nav class="tabs" id="tabs">
+        <button class="tab is-active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="explorer">Segment Explorer</button>
+        <button class="tab" data-tab="score">Score a Customer</button>
+        <button class="tab" data-tab="method">How we chose it</button>
+      </nav>
+      <button id="theme-toggle" class="theme-toggle" type="button"
+              aria-label="Toggle dark mode" title="Toggle light / dark mode">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- OVERVIEW ----------------------------------------------------------->
+    <section id="overview" class="panel is-active">
+      <div class="section-head">
+        <h2>Why segment the client book?</h2>
+        <p class="lead">
+          This distributor supplies <strong>440 businesses</strong> - dukas, supermarkets,
+          hotels and kiosks across Kenya. Treating them as one undifferentiated list wastes
+          delivery trips, credit, and promotions. Segmentation groups them by how they actually
+          buy, so routes, M-Pesa credit, and product pushes can be targeted.
+        </p>
+      </div>
+
+      <div class="kpi-row" id="kpi-row">
+        <div class="kpi"><div class="kpi-value" id="kpi-customers">-</div><div class="kpi-label">Active customers</div></div>
+        <div class="kpi"><div class="kpi-value" id="kpi-revenue">-</div><div class="kpi-label">Total annual spend</div></div>
+        <div class="kpi"><div class="kpi-value" id="kpi-avg">-</div><div class="kpi-label">Avg spend / customer</div></div>
+        <div class="kpi"><div class="kpi-value" id="kpi-segments">-</div><div class="kpi-label">Natural segments</div></div>
+      </div>
+
+      <div class="highlight-card" id="top-segment-card">
+        <div class="highlight-label">Highest-value segment</div>
+        <div class="highlight-body" id="top-segment-body">Loading…</div>
+      </div>
+
+      <p class="note">
+        The analysis runs on the <strong>UCI Wholesale Customers</strong> dataset. Its spend
+        figures are unitless; we present them as <strong>KES</strong> as a framing device for
+        this demo, not a currency conversion.
+      </p>
+    </section>
+
+    <!-- SEGMENT EXPLORER --------------------------------------------------->
+    <section id="explorer" class="panel">
+      <div class="section-head">
+        <h2>Segment Explorer</h2>
+        <p class="lead">Choose how to group the customers, then read each segment's playbook.</p>
+      </div>
+
+      <div class="controls">
+        <div class="control">
+          <label for="algorithm">Grouping method</label>
+          <select id="algorithm">
+            <option value="K-Means">K-Means (recommended)</option>
+            <option value="Hierarchical (Ward)">Hierarchical</option>
+            <option value="DBSCAN">DBSCAN (density)</option>
+          </select>
+        </div>
+        <div class="control" id="k-control">
+          <label for="k">Number of segments (K): <span id="k-value">2</span></label>
+          <input type="range" id="k" min="2" max="8" value="2" />
+        </div>
+        <div class="control is-hidden" id="eps-control">
+          <label for="eps">Neighbourhood radius (eps): <span id="eps-value">0.7</span></label>
+          <input type="range" id="eps" min="0.3" max="2.0" step="0.1" value="0.7" />
+        </div>
+        <div class="metric-chips" id="metric-chips"></div>
+      </div>
+
+      <div class="chart-grid">
+        <figure class="chart-card">
+          <figcaption>Customer map <span class="cap-sub">(each dot is a customer; colour = segment)</span></figcaption>
+          <div class="chart-wrap"><canvas id="scatter"></canvas></div>
+        </figure>
+        <figure class="chart-card">
+          <figcaption>Average spend by product category <span class="cap-sub">(KES)</span></figcaption>
+          <div class="chart-wrap"><canvas id="profiles"></canvas></div>
+        </figure>
+      </div>
+
+      <h3 class="subhead">Segment playbooks</h3>
+      <div class="persona-grid" id="persona-grid"></div>
+    </section>
+
+    <!-- SCORE A CUSTOMER --------------------------------------------------->
+    <section id="score" class="panel">
+      <div class="section-head">
+        <h2>Score a new customer</h2>
+        <p class="lead">
+          Enter a prospect's estimated annual spend. The model (a Random Forest trained on the
+          discovered segments) assigns them to a segment and suggests the next action - including
+          a starting M-Pesa credit float.
+        </p>
+      </div>
+
+      <div class="score-layout">
+        <form id="score-form" class="score-form">
+          <div class="spend-grid" id="spend-grid"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Assign segment</button>
+            <button type="button" class="btn-ghost" id="fill-example">Use an example</button>
+          </div>
+          <p class="form-error" id="score-error"></p>
+        </form>
+
+        <div class="score-result is-empty" id="score-result">
+          <p class="placeholder">Results will appear here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHOD ------------------------------------------------------------->
+    <section id="method" class="panel">
+      <div class="section-head">
+        <h2>How we chose the segmentation</h2>
+        <p class="lead">
+          We compared three algorithms across a range of settings and picked the one with the
+          cleanest, most actionable split (highest silhouette score).
+        </p>
+      </div>
+
+      <div class="method-grid">
+        <figure class="chart-card">
+          <figcaption>Elbow curve <span class="cap-sub">(K-Means)</span></figcaption>
+          <div class="chart-wrap"><canvas id="elbow"></canvas></div>
+        </figure>
+        <div class="table-card">
+          <div class="table-scroll">
+            <table id="comparison-table">
+              <thead>
+                <tr><th>Method</th><th>Params</th><th>Silhouette ↑</th><th>Davies-Bouldin ↓</th><th>Calinski-Harabasz ↑</th><th>Noise</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Soko Insights demo</span>
+    <span>Group G: Emmanuel, Natasha, & Ian</span>
+    <span>UCI Wholesale Customers · Chart.js</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='vendor/chart.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

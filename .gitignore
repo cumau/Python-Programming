@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Data & generated artifacts (downloaded / produced at runtime)
+data/
+results/
+*.joblib
+
+# Tooling / editor
+.playwright-mcp/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
